@@ -559,15 +559,20 @@ ANCH.forEach(a => { a.rest = proj(...a.p, RZ); });
 addEventListener('pointermove', e => { if (!reduced) tz = RZ - (e.clientX / innerWidth * 2 - 1) * 7; });
 document.addEventListener('pointerleave', () => { tz = RZ; });
 const living = $('#living');
-const LIV_P = 620; // one lime band per 620px along the diagonal, so it crosses the word alone
+const LIV_P = 620; // one band per 620px along the diagonal, so it crosses the word alone
 const bandAt = (a, b) => `calc(${a}px + var(--p,0px))`;
-living.style.setProperty('--band', `repeating-linear-gradient(135deg, rgba(210,255,68,0) ${bandAt(0)}, rgba(210,255,68,0) ${bandAt(LIV_P * .52)}, rgba(230,255,140,1) ${bandAt(LIV_P * .66)}, #d2ff44 ${bandAt(LIV_P * .72)}, rgba(210,255,68,0) ${bandAt(LIV_P * .86)}, rgba(210,255,68,0) ${bandAt(LIV_P)})`);
+/* each wave takes the next brand color (Ergun 2026-12-01): Centrum Purple, CrossChannel Pink, Lime; [highlight 300, core 500] */
+const LIV_COLORS = [['170,109,223', '#720bca'], ['255,158,234', '#ff5ddc'], ['230,255,140', '#d2ff44']];
+const livBand = ([hi, core]) => { const c0 = core.replace(/^#(..)(..)(..)$/, (m, r, g, b) => [r, g, b].map(h => parseInt(h, 16)).join(','));
+  return `repeating-linear-gradient(135deg, rgba(${c0},0) ${bandAt(0)}, rgba(${c0},0) ${bandAt(LIV_P * .52)}, rgba(${hi},1) ${bandAt(LIV_P * .66)}, ${core} ${bandAt(LIV_P * .72)}, rgba(${c0},0) ${bandAt(LIV_P * .86)}, rgba(${c0},0) ${bandAt(LIV_P)})`; };
+let livWave = -1; const setLivWave = k => { if (!Number.isFinite(k) || k === livWave) return; livWave = k; living.style.setProperty('--band', livBand(LIV_COLORS[((k % LIV_COLORS.length) + LIV_COLORS.length) % LIV_COLORS.length])); };
+setLivWave(0);
 let trackX = -1178.37, last = performance.now(), tl = 0, pulseOn = false, pulseT0 = 0, lastWave = 99;
 (function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; tl += dt;
   rz += (tz - rz) * (1 - Math.exp(-dt * 3.2)); setIso();
   for (const a of ANCH) { const p = proj(...a.p, rz); a.el.style.translate = `${(p[0] - a.rest[0]).toFixed(2)}px ${(p[1] - a.rest[1]).toFixed(2)}px`; }
-  if (!reduced) living.style.setProperty('--p', ((tl / 2.6 % 1) * LIV_P).toFixed(2) + 'px');
+  if (!reduced) { setLivWave(Math.floor(tl / 2.6)); living.style.setProperty('--p', ((tl / 2.6 % 1) * LIV_P).toFixed(2) + 'px'); } // swap at the wrap: the band is off the word there
   if (pulseOn && !reduced) { const w = (now / 1000 - pulseT0) % WAVE_EVERY; drawDots(w);
     if (w < lastWave) { const m = byName['mark-top']?.[0]; m && m.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.25)', offset: .15 }, { filter: 'brightness(1)' }], { duration: 900, easing: 'ease-out' }); }
     lastWave = w; }
